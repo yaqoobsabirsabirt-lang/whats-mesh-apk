@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsMesh</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0b141a; color: #e9edef; display: flex; flex-direction: column; height: 100vh; }
+    header { background: #202c33; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid #2a3942; }
+    .top-row { display: flex; justify-content: space-between; align-items: center; }
+    .title { font-size: 18px; font-weight: 700; color: #00a884; }
+    .status { font-size: 12px; color: #8696a0; }
+    .controls { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+    input, button { border: none; outline: none; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+    input { background: #2a3942; color: #e9edef; flex: 1; min-width: 120px; }
+    button { background: #00a884; color: #111b21; font-weight: 700; cursor: pointer; }
+    button.stop { background: #ea4335; color: #fff; }
+    #chat { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #111b21; }
+    .msg { max-width: 80%; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; word-wrap: break-word; }
+    .sent { align-self: flex-end; background: #005c4b; color: #e9edef; }
+    .recv { align-self: flex-start; background: #202c33; color: #e9edef; }
+    .sys { align-self: center; background: #182229; color: #8696a0; font-size: 12px; padding: 6px 12px; }
+    .composer { background: #202c33; padding: 10px; display: flex; gap: 8px; border-top: 1px solid #2a3942; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <div class="title">WhatsMesh Offline</div>
+      <div class="status" id="status">Idle</div>
+    </div>
+    <div class="controls">
+      <input id="username" type="text" placeholder="Apna naam likho..." value="Yaqoob" />
+      <button id="startBtn" onclick="startMesh()">Start Mesh</button>
+      <button id="stopBtn" class="stop" onclick="stopMesh()">Stop</button>
+    </div>
+  </header>
+
+  <div id="chat">
+    <div class="sys">Offline Bluetooth / Nearby Mesh ready. Dono phones par Start Mesh dabao.</div>
+  </div>
+
+  <div class="composer">
+    <input id="msgInput" type="text" placeholder="Message likho..." onkeydown="if(event.key==='Enter') sendMsg()" />
+    <button onclick="sendMsg()">Send</button>
+  </div>
+
+  <script>
+    function addBubble(text, type) {
+      const chat = document.getElementById("chat");
+      const div = document.createElement("div");
+      div.className = "msg " + type;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function startMesh() {
+      const name = document.getElementById("username").value || "User";
+      if (window.AndroidMesh) {
+        window.AndroidMesh.startMesh(name);
+      } else {
+        addBubble("Preview mode: AndroidMesh bridge APK ke andar chalega.", "sys");
+      }
+    }
+
+    function stopMesh() {
+      if (window.AndroidMesh) {
+        window.AndroidMesh.stopMesh();
+      }
+    }
+
+    function sendMsg() {
+      const input = document.getElementById("msgInput");
+      const text = input.value.trim();
+      if (!text) return;
+      if (window.AndroidMesh) {
+        window.AndroidMesh.sendMessage(text);
+      }
+      addBubble(text, "sent");
+      input.value = "";
+    }
+
+    window.onMeshStatus = function(statusText) {
+      document.getElementById("status").textContent = statusText;
+    };
+
+    window.onPeerFound = function(peerId, peerName) {
+      addBubble("Device mila: " + peerName, "sys");
+    };
+
+    window.onMeshConnected = function(peerId) {
+      addBubble("Connected! Ab offline message bhej sakte ho.", "sys");
+    };
+
+    window.onMeshDisconnected = function(peerId) {
+      addBubble("Device disconnect ho gaya.", "sys");
+    };
+
+    window.onMeshMessage = function(peerId, msg) {
+      addBubble(msg, "recv");
+    };
+  </script>
+</body>
+</html>
